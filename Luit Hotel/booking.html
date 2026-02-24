@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Available Rooms | Hotel Luit</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Royal Taj Style Layout Fixes */
+        .booking-container { padding: 120px 8% 50px; }
+        .room-tour-card { 
+            display: grid; 
+            grid-template-columns: 1.5fr 1fr; 
+            gap: 40px; 
+            background: #fff; 
+            margin-bottom: 60px; 
+            border-bottom: 2px solid #f0e6d2;
+            padding-bottom: 40px;
+        }
+        .gallery-main img { 
+            width: 100%; 
+            height: 500px; 
+            object-fit: cover; 
+            border-radius: 4px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        .gallery-thumbs { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); 
+            gap: 10px; 
+            margin-top: 15px; 
+        }
+        .gallery-thumbs img { 
+            width: 100%; 
+            height: 80px; 
+            object-fit: cover; 
+            cursor: pointer; 
+            border: 1px solid #ddd; 
+            transition: 0.3s;
+        }
+        .gallery-thumbs img:hover { border-color: #c5a059; transform: scale(1.05); }
+        .details-side { position: sticky; top: 110px; height: fit-content; }
+        .price-tag { font-size: 2rem; color: #c5a059; font-weight: bold; margin: 15px 0; }
+        
+        /* Booked Alert Box Style */
+        .booked-alert {
+            background: #e74c3c;
+            color: white;
+            text-align: center;
+            padding: 20px;
+            font-weight: bold;
+            border-radius: 4px;
+            font-family: sans-serif;
+            letter-spacing: 1px;
+            box-shadow: 0 5px 15px rgba(231, 76, 60, 0.3);
+        }
+
+        @media (max-width: 900px) {
+            .room-tour-card { grid-template-columns: 1fr; }
+            .gallery-main img { height: 300px; }
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="logo">HOTEL LUIT <span>BOOKING</span></div>
+        <a href="index.html" class="back-link" style="text-decoration:none; color:#c5a059; font-weight:bold;">← BACK TO HOME</a>
+    </nav>
+
+    <div class="booking-container">
+        <div id="dynamicRooms">
+            </div>
+    </div>
+
+    <script>
+        function renderRooms() {
+            let rooms = JSON.parse(localStorage.getItem('hotelRooms')) || [];
+            let container = document.getElementById('dynamicRooms');
+
+            if(rooms.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align:center; padding:100px;">
+                        <h2 style="font-family:'Playfair Display';">No Luxury Suites Available</h2>
+                        <p>Manager is currently updating the inventory. Please check back later.</p>
+                        <a href="index.html" class="cta-gold" style="text-decoration:none; color:#c5a059; border:1px solid #c5a059; padding:10px 20px; display:inline-block; margin-top:20px;">Return Home</a>
+                    </div>`;
+                return;
+            }
+
+            const params = new URLSearchParams(window.location.search);
+            const selectedRoom = params.get('room');
+            
+            let displayRooms = selectedRoom 
+                ? rooms.filter(r => r.no === selectedRoom) 
+                : rooms;
+
+            container.innerHTML = displayRooms.map(r => {
+                const images = r.gallery || [r.mainImg] || [];
+                
+                return `
+                <div class="room-tour-card" style="opacity: ${r.status === 'booked' ? '0.8' : '1'}">
+                    
+                    <div class="gallery-side">
+                        <div class="gallery-main">
+                            <img src="${images[0]}" id="mainView-${r.no}" alt="Room View">
+                        </div>
+                        <div class="gallery-thumbs">
+                            ${images.map(img => `
+                                <img src="${img}" onclick="document.getElementById('mainView-${r.no}').src='${img}'">
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <div class="details-side">
+                        <span style="color: #c5a059; letter-spacing: 2px; font-weight: bold; text-transform: uppercase; font-size: 0.8rem;">
+                            Room No. ${r.no}
+                        </span>
+                        <h2 style="font-family:'Playfair Display'; font-size: 2.5rem; margin: 10px 0;">${r.title}</h2>
+                        <p style="color: #666; line-height: 1.8; margin-bottom: 20px;">${r.desc || 'Experience timeless luxury in the heart of Majuli. This suite offers premium amenities and traditional Assamese hospitality.'}</p>
+                        
+                        <div class="price-tag">₹${r.price || r.day} <span style="font-size: 1rem; color: #888; font-weight: normal;">/ per night</span></div>
+                        
+                        <ul style="list-style: none; padding: 0; margin-bottom: 30px; color: #444;">
+                            <li style="margin-bottom:8px;">✔ AC & High-Speed WiFi</li>
+                            <li style="margin-bottom:8px;">✔ Heritage Interior Design</li>
+                            <li style="margin-bottom:8px;">✔ 24/7 Room Service</li>
+                        </ul>
+
+                        ${r.status === 'booked' 
+                            ? `<div class="booked-alert">
+                                 <div style="font-size: 1.2rem; margin-bottom:5px;">● ALREADY BOOKED</div>
+                                 <div style="font-size: 0.7rem; font-weight:normal; opacity:0.9;">This room is currently unavailable for selected dates.</div>
+                               </div>`
+                            : `<a href="https://wa.me/918136070796?text=Namaste, I want to book ${r.title} (Room ${r.no})" 
+                                  class="book-now-btn" style="display:block; text-align:center; padding:20px; text-decoration:none; background:#121212; color:white; font-weight:bold; letter-spacing:1px; transition:0.3s;">
+                                  BOOK VIA WHATSAPP
+                               </a>`
+                        }
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        window.onload = renderRooms;
+    </script>
+</body>
+</html>

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manager Panel | Hotel Luit</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .admin-body { background: #f4f4f4; padding-top: 50px; text-align: center; padding-bottom: 100px; }
+        .admin-container { max-width: 700px; margin: 20px auto; background: white; padding: 40px; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        #authSection { display: block; }
+        #manageArea { display: none; } 
+        .preview-box { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 10px; }
+        .preview-box img { width: 80px; height: 80px; object-fit: cover; border: 2px solid #c5a059; border-radius: 4px; }
+        
+        /* Table Styling for Management */
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; text-align: left; }
+        th, td { padding: 12px; border-bottom: 1px solid #eee; font-size: 0.9rem; }
+        .status-tag { padding: 4px 8px; border-radius: 4px; font-weight: bold; font-size: 0.7rem; }
+        .status-available { background: #e8f5e9; color: #2e7d32; }
+        .status-booked { background: #ffebee; color: #c62828; }
+        .action-btn { padding: 6px 12px; cursor: pointer; border: none; border-radius: 4px; font-size: 0.8rem; margin: 2px; transition: 0.3s; }
+        .btn-status { background: #c5a059; color: white; }
+        .btn-delete { background: #333; color: white; }
+    </style>
+</head>
+<body class="admin-body">
+
+    <div id="authSection" class="admin-container">
+        <h2 style="font-family: 'Playfair Display';">Manager Access</h2>
+        <p>Please enter password to manage rooms</p>
+        <input type="password" id="passInput" placeholder="Enter Password">
+        <button class="cta-gold-full" onclick="checkPass()">Login to Dashboard</button>
+    </div>
+
+    <div id="manageArea">
+        <div class="admin-container">
+            <h2 style="font-family: 'Playfair Display';">Add New Royal Suite</h2>
+            <div style="text-align: left; margin-top: 20px;">
+                <input type="text" id="roomNo" placeholder="Room Number (e.g. 101)">
+                <input type="text" id="roomTitle" placeholder="Room Title (e.g. Presidential Suite)">
+                
+                <div style="margin: 20px 0; border: 1px dashed #c5a059; padding: 20px; text-align: center;">
+                    <p style="font-size: 0.8rem; font-weight: bold; color: #c5a059;">SELECT GALLERY PHOTOS (MULTIPLE)</p>
+                    <input type="file" id="roomImages" accept="image/*" multiple style="margin-top:10px;">
+                    <div id="previewContainer" class="preview-box"></div>
+                </div>
+
+                <input type="number" id="roomPrice" placeholder="Price Per Night (₹)">
+                <textarea id="roomFeatures" placeholder="Room Details (AC, Wifi, Balcony, View...)" rows="3" style="width:100%; max-width:400px; margin:10px auto; display:block; padding:10px;"></textarea>
+                
+                <button class="cta-gold-full" onclick="saveRoomWithImages()">PUBLISH ROOM</button>
+            </div>
+        </div>
+
+        <div class="admin-container">
+            <h2 style="font-family: 'Playfair Display';">Live Inventory Management</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Room</th>
+                        <th>Title</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="adminRoomList">
+                    </tbody>
+            </table>
+            <button onclick="location.href='index.html'" style="margin-top:30px; background:none; color:grey; border:none; cursor:pointer; text-decoration: underline;">Back to Site Home</button>
+        </div>
+    </div>
+
+    <script>
+        let selectedImages = [];
+
+        // 1. Password Verification
+        function checkPass() {
+            const pass = document.getElementById('passInput').value;
+            if(pass === "luit123") {
+                document.getElementById('authSection').style.display = 'none';
+                document.getElementById('manageArea').style.display = 'block';
+                renderAdminRooms();
+            } else {
+                alert("Galat Password!");
+            }
+        }
+
+        // 2. Image Selection & Preview
+        document.getElementById('roomImages').addEventListener('change', function(e) {
+            const files = e.target.files;
+            const preview = document.getElementById('previewContainer');
+            preview.innerHTML = '';
+            selectedImages = [];
+
+            for(let i=0; i<files.length; i++) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    selectedImages.push(event.target.result);
+                    const img = document.createElement('img');
+                    img.src = event.target.result;
+                    preview.appendChild(img);
+                }
+                reader.readAsDataURL(files[i]);
+            }
+        });
+
+        // 3. Save Room (Unified Function)
+        function saveRoomWithImages() {
+            const no = document.getElementById('roomNo').value;
+            const title = document.getElementById('roomTitle').value;
+            const price = document.getElementById('roomPrice').value;
+            const features = document.getElementById('roomFeatures').value;
+
+            if(!no || !title || selectedImages.length === 0) {
+                alert("Bhai, Details aur Kam se kam ek photo toh dalo!");
+                return;
+            }
+
+            let rooms = JSON.parse(localStorage.getItem('hotelRooms')) || [];
+            
+            const newRoom = {
+                no: no,
+                title: title,
+                price: price,
+                desc: features,
+                mainImg: selectedImages[0], // Home page card
+                gallery: selectedImages,    // Booking page slider
+                status: 'available'
+            };
+
+            rooms.push(newRoom);
+            localStorage.setItem('hotelRooms', JSON.stringify(rooms));
+            alert("Royal Suite successfully add ho gaya!");
+            location.reload();
+        }
+
+        // 4. Render Rooms for Management
+        function renderAdminRooms() {
+            let rooms = JSON.parse(localStorage.getItem('hotelRooms')) || [];
+            const container = document.getElementById('adminRoomList');
+            container.innerHTML = '';
+
+            rooms.forEach((r, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${r.no}</td>
+                    <td>${r.title}</td>
+                    <td><span class="status-tag ${r.status === 'booked' ? 'status-booked' : 'status-available'}">${r.status.toUpperCase()}</span></td>
+                    <td>
+                        <button class="action-btn btn-status" onclick="toggleStatus(${index})">
+                            ${r.status === 'booked' ? 'Make Available' : 'Mark Booked'}
+                        </button>
+                        <button class="action-btn btn-delete" onclick="deleteRoom(${index})">Delete</button>
+                    </td>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        // 5. Toggle Status (Booked/Available)
+        function toggleStatus(index) {
+            let rooms = JSON.parse(localStorage.getItem('hotelRooms')) || [];
+            rooms[index].status = (rooms[index].status === 'booked') ? 'available' : 'booked';
+            localStorage.setItem('hotelRooms', JSON.stringify(rooms));
+            renderAdminRooms();
+        }
+
+        // 6. Delete Room
+        function deleteRoom(index) {
+            if(confirm("Are you sure you want to remove this room?")) {
+                let rooms = JSON.parse(localStorage.getItem('hotelRooms')) || [];
+                rooms.splice(index, 1);
+                localStorage.setItem('hotelRooms', JSON.stringify(rooms));
+                renderAdminRooms();
+            }
+        }
+    </script>
+</body>
+</html>
